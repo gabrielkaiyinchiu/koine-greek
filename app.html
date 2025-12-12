@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koine Greek - Simple Player (All 1000 Sentences)</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .status {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .status h2 {
+            margin: 0 0 10px 0;
+            font-size: 3em;
+        }
+        
+        .status p {
+            margin: 5px 0;
+            opacity: 0.9;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .play-btn {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .pause-btn {
+            background: #FF9800;
+            color: white;
+        }
+        
+        .skip-btn {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .restart-btn {
+            background: #9C27B0;
+            color: white;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+        
+        .settings {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+        
+        .settings label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+        
+        .settings input[type="number"] {
+            margin-left: auto;
+            width: 60px;
+            padding: 5px;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .info {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎧 Koine Greek Player</h1>
+        <p class="subtitle">All 1000 Sentences</p>
+        
+        <div class="status">
+            <h2 id="currentSentence">0</h2>
+            <p>of 1000 sentences</p>
+            <p id="currentType">Ready to start</p>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        
+        <div class="controls">
+            <button class="play-btn" id="playBtn" onclick="play()">▶ Play</button>
+            <button class="pause-btn" id="pauseBtn" onclick="pause()" disabled>⏸ Pause</button>
+        </div>
+        
+        <div class="controls">
+            <button class="skip-btn" onclick="skipSentence()">⏭ Skip</button>
+            <button class="restart-btn" onclick="restart()">↺ Restart</button>
+        </div>
+        
+        <div class="settings">
+            <label>
+                Repetitions per sentence:
+                <input type="number" id="repetitions" value="2" min="1" max="6">
+            </label>
+            <label>
+                Pause between sentences (seconds):
+                <input type="number" id="pauseTime" value="1" min="0" max="5" step="0.5">
+            </label>
+        </div>
+        
+        <div class="info">
+            <p><strong>Space:</strong> Play/Pause | <strong>→:</strong> Skip</p>
+            <p>Total time: ~5-6 hours (with 2 reps)</p>
+        </div>
+    </div>
+    
+    <audio id="audio"></audio>
+    
+    <script>
+        const audio = document.getElementById('audio');
+        const currentSentenceEl = document.getElementById('currentSentence');
+        const currentTypeEl = document.getElementById('currentType');
+        const progressFill = document.getElementById('progressFill');
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        
+        let currentSentence = 1;
+        let currentType = 'Greek'; // 'Greek' or 'English'
+        let currentRepetition = 1;
+        let isPlaying = false;
+        let isPaused = false;
+        
+        function getSentenceNumber() {
+            // Format: 1-9 = "01", "02", etc.
+            //         10-99 = "10", "11", etc.
+            //         100-999 = "100", "101", etc.
+            //         1000 = "1000"
+            if (currentSentence < 10) {
+                return '0' + currentSentence;
+            } else {
+                return String(currentSentence);
+            }
+        }
+        
+        function getAudioPath() {
+            return `audio_koine_level1/${getSentenceNumber()}_${currentType}.mp3`;
+        }
+        
+        function updateDisplay() {
+            currentSentenceEl.textContent = currentSentence;
+            currentTypeEl.textContent = `Playing: ${currentType} (Rep ${currentRepetition})`;
+            
+            const progress = ((currentSentence - 1) / 1000) * 100;
+            progressFill.style.width = `${progress}%`;
+        }
+        
+        function playAudio() {
+            const path = getAudioPath();
+            console.log('Attempting to play:', path); // For debugging
+            audio.src = path;
+            audio.play().catch(err => {
+                console.error('Error playing audio:', err);
+                console.error('Failed path:', path);
+                nextAudio(); // Skip if audio fails
+            });
+        }
+        
+        function nextAudio() {
+            const repetitions = parseInt(document.getElementById('repetitions').value);
+            
+            if (currentType === 'Greek') {
+                // After Greek, play English
+                currentType = 'English';
+                playAudio();
+            } else if (currentType === 'English' && currentRepetition < repetitions) {
+                // Repeat: back to Greek
+                currentType = 'Greek';
+                currentRepetition++;
+                playAudio();
+            } else {
+                // Move to next sentence
+                currentRepetition = 1;
+                currentType = 'Greek';
+                currentSentence++;
+                
+                if (currentSentence > 1000) {
+                    // Finished!
+                    isPlaying = false;
+                    currentSentenceEl.textContent = '✓';
+                    currentTypeEl.textContent = 'Completed all 1000 sentences!';
+                    playBtn.disabled = false;
+                    pauseBtn.disabled = true;
+                    return;
+                }
+                
+                // Pause between sentences
+                const pauseTime = parseFloat(document.getElementById('pauseTime').value) * 1000;
+                if (pauseTime > 0 && isPlaying) {
+                    setTimeout(() => {
+                        if (isPlaying) {
+                            playAudio();
+                        }
+                    }, pauseTime);
+                } else if (isPlaying) {
+                    playAudio();
+                }
+            }
+            
+            updateDisplay();
+        }
+        
+        function play() {
+            if (currentSentence > 1000) {
+                restart();
+                return;
+            }
+            
+            isPlaying = true;
+            isPaused = false;
+            playBtn.disabled = true;
+            pauseBtn.disabled = false;
+            
+            playAudio();
+        }
+        
+        function pause() {
+            isPlaying = false;
+            isPaused = true;
+            audio.pause();
+            playBtn.disabled = false;
+            pauseBtn.disabled = true;
+        }
+        
+        function skipSentence() {
+            audio.pause();
+            currentRepetition = 1;
+            currentType = 'Greek';
+            currentSentence++;
+            
+            if (currentSentence > 1000) {
+                currentSentence = 1000;
+            }
+            
+            updateDisplay();
+            
+            if (isPlaying) {
+                playAudio();
+            }
+        }
+        
+        function restart() {
+            audio.pause();
+            currentSentence = 1;
+            currentType = 'Greek';
+            currentRepetition = 1;
+            isPlaying = false;
+            isPaused = false;
+            playBtn.disabled = false;
+            pauseBtn.disabled = true;
+            updateDisplay();
+        }
+        
+        // Audio event listeners
+        audio.addEventListener('ended', () => {
+            if (isPlaying) {
+                nextAudio();
+            }
+        });
+        
+        audio.addEventListener('error', (e) => {
+            console.error('Audio error:', e);
+            console.error('Problem with file:', audio.src);
+            if (isPlaying) {
+                nextAudio();
+            }
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (isPlaying) {
+                    pause();
+                } else {
+                    play();
+                }
+            } else if (e.code === 'ArrowRight') {
+                e.preventDefault();
+                skipSentence();
+            } else if (e.code === 'ArrowLeft') {
+                e.preventDefault();
+                if (currentSentence > 1) {
+                    currentSentence--;
+                    updateDisplay();
+                    if (isPlaying) {
+                        playAudio();
+                    }
+                }
+            }
+        });
+        
+        // Initialize
+        updateDisplay();
+    </script>
+</body>
+</html>

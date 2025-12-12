@@ -1,0 +1,75 @@
+# Koine Greek Learning System - Git Ignore File
+# (Audio files ARE included since they're only 30MB!)
+
+# CRITICAL: Never upload Google Cloud credentials!
+*.json
+credentials*.json
+*-credentials.json
+google-cloud-credentials.json
+service-account*.json
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+*.cache
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IMPORTANT: We ARE including audio files and HTML apps!
+# They're small enough for GitHub (30MB total)
+# This lets us host the complete working app on GitHub Pages!
